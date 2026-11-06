@@ -22,8 +22,13 @@ and the dashboard ConfigMap (`grafana_dashboard: "1"`). It does **not** deploy P
 hosts.yaml                 # targets (name, IP, gpu true/false) + scrapeSource; used by Ansible AND Helm
 ansible/                   # role `snmpd`: install snmpd, SNMPv3 user, NVIDIA extends, ufw rule, self-test
 helm-chart/                # chart (values.yaml holds thresholds, storage mount regex, alert rules)
-.gitea/workflows/deploy.yaml
-.gitea/workflows/destroy.yaml
+.gitea/
+|
+└── workflows/
+    |
+    ├── deploy.yaml
+    |
+    └── destroy.yaml
 ```
 
 ## One-time setup
