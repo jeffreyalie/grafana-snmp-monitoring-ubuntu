@@ -66,22 +66,16 @@ jobs:
           chmod 600 ~/.kube/config
           [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
-      - name: Helm uninstall
+      - name: Helm Uninstall
         run: |
-          helm uninstall "${RELEASE_NAME}" --namespace "${NAMESPACE}" --wait \
-            || echo "RELEASE_NAME not found, skipping."
+          set -euo pipefail
 
-      - name: Remove leftover dashboard ConfigMap
-        run: kubectl delete configmap "${RELEASE_NAME}-dashboard" -n "${NAMESPACE}" --ignore-not-found
+          : "${RELEASE_NAME:?RELEASE_NAME is required}"
 
-      - name: Delete auth Secret (if requested)
-        if: ${{ github.event.inputs.delete_secret == 'true' }}
-        run: kubectl delete secret "${existingSecretName}" -n "${NAMESPACE}" --ignore-not-found
-
-      - name: Show what remains
-        if: always()
-        run: |
-          kubectl get deploy,svc,scrapeconfig,prometheusrule,configmap,secret -n "${NAMESPACE}" 2>/dev/null | grep -E "${RELEASE_NAME}|${existingSecretName}" || echo "Nothing from ${RELEASE_NAME} left."
+          # Use --wait to ensure resources are actually gone before finishing
+          helm uninstall "$RELEASE_NAME" \
+            --namespace "$NAMESPACE" \
+            --wait || echo "Release not found, skipping."
 
       - name: Cleanup kubeconfig
         if: always()
