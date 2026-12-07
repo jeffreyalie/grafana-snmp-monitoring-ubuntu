@@ -14,8 +14,8 @@ on:
 
 env:
   RELEASE: grafana-snmp-ubuntu
-  NAMESPACE: monitoring
-  AUTH_SECRET: snmp-exporter-auth
+  NAMESPACE: grafana-monitoring
+  existingSecretName: snmp-exporter-auth
 
 jobs:
   uninstall:
@@ -36,20 +36,35 @@ jobs:
 
       - uses: azure/setup-kubectl@v4
 
-      - name: Fetch kubeconfig from OpenBao
+      - name: login to OpenBao - fetch kubeconfig
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
         run: |
           set -euo pipefail
-          T=$(curl -sk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-                -H "Content-Type: application/json" \
-                -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token')
-          if [ -z "$T" ] || [ "$T" = "null" ]; then echo "ERROR: OpenBao login failed"; exit 1; fi
-          echo "::add-mask::$T"
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+            VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # fetch kubeconfig
           mkdir -p ~/.kube
-          curl -sk -H "X-Vault-Token: $T" "${VAULT_ADDR}/v1/homelab/data/microk8s" \
-            | jq -r '.data.data.kubeconfig // empty' > ~/.kube/config
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/microk8s" \
+            | jq -r '.data.data.kubeconfig' > ~/.kube/config
           chmod 600 ~/.kube/config
-          [ -s ~/.kube/config ] || { echo "ERROR: empty kubeconfig"; exit 1; }
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
       - name: Helm uninstall
         run: |
@@ -61,12 +76,12 @@ jobs:
 
       - name: Delete auth Secret (if requested)
         if: ${{ github.event.inputs.delete_secret == 'true' }}
-        run: kubectl delete secret "${AUTH_SECRET}" -n "${NAMESPACE}" --ignore-not-found
+        run: kubectl delete secret "${existingSecretName}" -n "${NAMESPACE}" --ignore-not-found
 
       - name: Show what remains
         if: always()
         run: |
-          kubectl get deploy,svc,scrapeconfig,prometheusrule,configmap,secret -n "${NAMESPACE}" 2>/dev/null | grep -E "${RELEASE}|${AUTH_SECRET}" || echo "Nothing from ${RELEASE} left."
+          kubectl get deploy,svc,scrapeconfig,prometheusrule,configmap,secret -n "${NAMESPACE}" 2>/dev/null | grep -E "${RELEASE}|${existingSecretName}" || echo "Nothing from ${RELEASE} left."
 
       - name: Cleanup kubeconfig
         if: always()
