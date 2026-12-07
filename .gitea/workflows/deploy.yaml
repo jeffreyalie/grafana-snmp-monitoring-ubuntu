@@ -75,12 +75,6 @@ jobs:
 
           echo "::add-mask::$VAULT_TOKEN"
 
-          # Reusable function to retrieve secrets
-          get() {
-            curl -fsSk \
-              -H "X-Vault-Token: ${VAULT_TOKEN}" \
-              "${VAULT_ADDR}/v1/homelab/data/$1"
-          }
 
           # fetch kubeconfig
           mkdir -p ~/.kube
@@ -108,11 +102,12 @@ jobs:
           echo "Ansible SSH private key fetched successfully"
 
           # Fetch SNMPv3 credentials
-          S=$(get snmp)
+          SNMP_SECRET=$(curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/snmp")
 
-          SNMP_USER=$(echo "$S" | jq -r '.data.data.username // empty')
-          SNMP_AUTH_PASS=$(echo "$S" | jq -r '.data.data.auth_password // empty')
-          SNMP_PRIV_PASS=$(echo "$S" | jq -r '.data.data.priv_password // empty')
+          SNMP_USER=$(echo "$SNMP_SECRET" | jq -r '.data.data.username // empty')
+          SNMP_AUTH_PASS=$(echo "$SNMP_SECRET" | jq -r '.data.data.auth_password // empty')
+          SNMP_PRIV_PASS=$(echo "$SNMP_SECRET" | jq -r '.data.data.priv_password // empty')
 
           for v in "$SNMP_USER" "$SNMP_AUTH_PASS" "$SNMP_PRIV_PASS"; do
             [ -n "$v" ] || {
