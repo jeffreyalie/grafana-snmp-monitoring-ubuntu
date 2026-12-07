@@ -70,13 +70,22 @@ jobs:
           chmod 600 ~/.kube/config
           [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
 
+          # Fetch Ansible SSH private key
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
 
-          # Ansible SSH key (existing secret)
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/ansible" \
-            | jq -r '.data.data.ssh_private_key' > ~/.ssh/ansible_key
-          chmod 600~/.ssh/ansible_key
-          [ -s ~/.ssh/ansible_key ] || { echo "empty ssh_private_key"; exit 1; }
+            | jq -er '.data.data.ssh_private_key' > ~/.ssh/ansible_key
+
+          chmod 600 ~/.ssh/ansible_key
+
+          [ -s ~/.ssh/ansible_key ] || {
+            echo "ERROR: empty ssh_private_key"
+            exit 1
+          }
+
+          echo "Ansible SSH private key fetched successfully"
 
           # SNMPv3 credentials
           S=$(get snmp)
