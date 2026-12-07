@@ -40,6 +40,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+
+      - name: install kubectl
+        uses: azure/setup-kubectl@v4
+
+
       - name: login to OpenBao - fetch kubeconfig - ansible SSH - SNMP credentials - creat namespace existingSecretName secrets
 
         env:
