@@ -22,7 +22,7 @@ env:
   HOSTS_FILE: "./hosts.yaml"
   PLAYBOOK_FILE: "playbook.yml"
   existingSecretName: snmp-exporter-auth
-  RUN_ANSIBLE: ${{ github.event.inputs.configure_hosts }}
+  RUN_ANSIBLE: ${{ inputs.configure_hosts }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -137,7 +137,7 @@ jobs:
           done
 
           # Configure Ubuntu hosts with Ansible <----- SNMP credentials are required so adding it here instead of creating another step
-          if [ "$RUN_ANSIBLE" = "TRUE" ]; then
+          if [ "$RUN_ANSIBLE" = "true" ]; then
             cd ansible
             ansible-playbook playbook.yml
           else
