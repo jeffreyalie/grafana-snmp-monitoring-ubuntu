@@ -49,6 +49,7 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Install jq, ssh client and ansible (if missing)
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
         run: |
           apt-get update -qq && apt-get install -y ansible openssh-client
 
