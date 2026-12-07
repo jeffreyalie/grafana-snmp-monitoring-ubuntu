@@ -61,6 +61,7 @@ jobs:
               | jq -r '.auth.client_token // empty')
           [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
           echo "::add-mask::$VAULT_TOKEN"
+          get() { curl -sk -H "X-Vault-Token: $VAULT_TOKEN" "${VAULT_ADDR}/v1/homelab/data/$1"; }
 
           # fetch kubeconfig
           mkdir -p ~/.kube
@@ -87,7 +88,7 @@ jobs:
 
           echo "Ansible SSH private key fetched successfully"
 
-          # SNMPv3 credentials
+          # fetch SNMPv3 credentials
           S=$(get snmp)
           SNMP_USER=$(echo "$S" | jq -r '.data.data.username // empty')
           SNMP_AUTH_PASS=$(echo "$S" | jq -r '.data.data.auth_password // empty')
