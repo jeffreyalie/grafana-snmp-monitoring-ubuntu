@@ -22,6 +22,7 @@ env:
   HOSTS_FILES: "./hosts.yaml"
   PLAYBOOK_FILE: "playbook.yml"
   existingSecretName: snmp-exporter-auth
+  RUN_ANSIBLE: ${{ inputs.configure_hosts }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -137,15 +138,13 @@ jobs:
             fi
           done
 
-      - name: Configure Ubuntu hosts with Ansible
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
-        run: |
-          export SNMP_USER
-          export SNMP_AUTH_PASS
-          export SNMP_PRIV_PASS
-          export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/ansible_key"
-          cd ansible
-          ansible-playbook playbook.yml   # <---- ansible uses ansible and SNMP credentials fetched from above
+          # Configure Ubuntu hosts with Ansible <----- SNMP credentials are required so adding it here instead of creating another step
+          if [ "$RUN_ANSIBLE" = "TRUE" ]; then
+            cd ansible
+            ansible-playbook playbook.yml
+          else
+            echo "Skipping Ansible configuration"
+          fi
 
       - name: Cleanup kubeconfig
         if: always()
