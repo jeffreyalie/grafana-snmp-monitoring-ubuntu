@@ -72,9 +72,12 @@ jobs:
 
 
           # Ansible SSH key (existing secret)
-          get ansible | jq -r '.data.data.ssh_private_key // empty' > ~/.ssh/ansible_key
-          chmod 600 ~/.ssh/ansible_key
-          grep -q 'BEGIN' ~/.ssh/ansible_key || { echo "ERROR: homelab/data/ansible ssh_private_key is empty or not a key"; exit 1; }
+          mkdir -p ~/.ssh/ansible_key
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/ansible" \
+            | jq -r '.data.data.ssh_private_key' > ~/.ssh/ansible_key
+          chmod 600~/.ssh/ansible_key
+          [ -s ~/.ssh/ansible_key ] || { echo "empty ssh_private_key"; exit 1; }
 
           # SNMPv3 credentials
           S=$(get snmp)
@@ -113,6 +116,7 @@ jobs:
         if: always()
         run: |
           rm -f ~/.kube/config
+          rm -f ~/.ssh/ansible_key
 
   deploy-helm:
     name: deploy helm
