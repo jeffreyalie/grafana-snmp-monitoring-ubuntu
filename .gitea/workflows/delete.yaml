@@ -1,10 +1,10 @@
-name: Destroy grafana-snmp-ubuntu
+name: Remove grafana-snmp-ubuntu
 
 on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: 'Type "destroy" to confirm'
+        description: 'Type "remove" to confirm'
         required: true
         type: string
       delete_secret:
@@ -19,11 +19,11 @@ env:
 
 jobs:
   uninstall:
-    if: ${{ github.event.inputs.confirm == 'destroy' }}
+    if: ${{ github.event.inputs.confirm == 'remove' }}
     runs-on: ubuntu-latest
     env:
-      VAULT_ADDR:      ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID:   ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
     steps:

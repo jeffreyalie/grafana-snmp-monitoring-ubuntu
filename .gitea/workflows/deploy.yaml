@@ -1,13 +1,13 @@
 name: Deploy grafana-snmp-ubuntu
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'helm-chart/**'
-      - 'ansible/**'
-      - 'hosts.yaml'
-      - '.gitea/workflows/deploy.yaml'
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - 'helm-chart/**'
+  #     - 'ansible/**'
+  #     - 'hosts.yaml'
+  #     - '.gitea/workflows/deploy.yaml'
   workflow_dispatch:
     inputs:
       configure_hosts:
@@ -17,15 +17,15 @@ on:
 
 env:
   RELEASE: grafana-snmp-ubuntu
-  NAMESPACE: monitoring          # same namespace as kube-prometheus-stack
+  NAMESPACE: grafana-monitoring          # same namespace as kube-prometheus-stack
   AUTH_SECRET: snmp-exporter-auth
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      VAULT_ADDR:      ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID:   ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
     steps:
@@ -113,13 +113,13 @@ jobs:
 
       - name: Restart exporter (pick up rotated credentials) and wait
         run: |
-          kubectl rollout restart deployment/${RELEASE}-snmp-exporter -n "${NAMESPACE}"
-          kubectl rollout status  deployment/${RELEASE}-snmp-exporter -n "${NAMESPACE}" --timeout=90s
+          kubectl rollout restart "deployment/${RELEASE}-snmp-exporter" -n "${NAMESPACE}"
+          kubectl rollout status  "deployment/${RELEASE}-snmp-exporter" -n "${NAMESPACE}" --timeout=90s
 
       - name: Show result
         if: always()
         run: |
-          kubectl get deploy,svc,scrapeconfig,prometheusrule -n "${NAMESPACE}" | grep "${RELEASE}" || true
+          kubectl get "deploy,svc,scrapeconfig,prometheusrule" -n "${NAMESPACE}" | grep "${RELEASE}" || true
           kubectl get configmap -n "${NAMESPACE}" -l grafana_dashboard=1 | grep "${RELEASE}" || true
 
       - name: Cleanup
