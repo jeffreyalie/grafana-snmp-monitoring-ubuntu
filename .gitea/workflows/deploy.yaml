@@ -19,10 +19,10 @@ env:
   RELEASE_NAME: grafana-snmp-ubuntu
   NAMESPACE: grafana-monitoring
   HELM_CHART_PATH: "./helm-chart"
-  HOSTS_FILES: "./hosts.yaml"
+  HOSTS_FILE: "./hosts.yaml"
   PLAYBOOK_FILE: "playbook.yml"
   existingSecretName: snmp-exporter-auth
-  RUN_ANSIBLE: ${{ inputs.configure_hosts }}
+  RUN_ANSIBLE: ${{ github.event.inputs.configure_hosts }}
 
 jobs:
   # ----------------------------------------------------------------
