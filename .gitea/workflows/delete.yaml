@@ -13,7 +13,7 @@ on:
         default: true
 
 env:
-  RELEASE: grafana-snmp-ubuntu
+  RELEASE_NAME: grafana-snmp-ubuntu
   NAMESPACE: grafana-monitoring
   existingSecretName: snmp-exporter-auth
 
@@ -68,11 +68,11 @@ jobs:
 
       - name: Helm uninstall
         run: |
-          helm uninstall "${RELEASE}" --namespace "${NAMESPACE}" --wait \
-            || echo "Release not found, skipping."
+          helm uninstall "${RELEASE_NAME}" --namespace "${NAMESPACE}" --wait \
+            || echo "RELEASE_NAME not found, skipping."
 
       - name: Remove leftover dashboard ConfigMap
-        run: kubectl delete configmap "${RELEASE}-dashboard" -n "${NAMESPACE}" --ignore-not-found
+        run: kubectl delete configmap "${RELEASE_NAME}-dashboard" -n "${NAMESPACE}" --ignore-not-found
 
       - name: Delete auth Secret (if requested)
         if: ${{ github.event.inputs.delete_secret == 'true' }}
@@ -81,7 +81,7 @@ jobs:
       - name: Show what remains
         if: always()
         run: |
-          kubectl get deploy,svc,scrapeconfig,prometheusrule,configmap,secret -n "${NAMESPACE}" 2>/dev/null | grep -E "${RELEASE}|${existingSecretName}" || echo "Nothing from ${RELEASE} left."
+          kubectl get deploy,svc,scrapeconfig,prometheusrule,configmap,secret -n "${NAMESPACE}" 2>/dev/null | grep -E "${RELEASE_NAME}|${existingSecretName}" || echo "Nothing from ${RELEASE_NAME} left."
 
       - name: Cleanup kubeconfig
         if: always()
