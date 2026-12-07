@@ -54,14 +54,20 @@ jobs:
           : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
           : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
-          # login to openbao and fetch vault token
-            VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-              -H "Content-Type: application/json" \
-              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token // empty')
-          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          # Login to OpenBao and fetch token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+            -H "Content-Type: application/json" \
+            -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+            | jq -er '.auth.client_token')
+
           echo "::add-mask::$VAULT_TOKEN"
-          get() { curl -sk -H "X-Vault-Token: $VAULT_TOKEN" "${VAULT_ADDR}/v1/homelab/data/$1"; }
+
+          # Reusable function to retrieve secrets
+          get() {
+            curl -fsSk \
+              -H "X-Vault-Token: ${VAULT_TOKEN}" \
+              "${VAULT_ADDR}/v1/homelab/data/$1"
+          }
 
           # fetch kubeconfig
           mkdir -p ~/.kube
@@ -88,12 +94,21 @@ jobs:
 
           echo "Ansible SSH private key fetched successfully"
 
-          # fetch SNMPv3 credentials
+          # Fetch SNMPv3 credentials
           S=$(get snmp)
+
           SNMP_USER=$(echo "$S" | jq -r '.data.data.username // empty')
           SNMP_AUTH_PASS=$(echo "$S" | jq -r '.data.data.auth_password // empty')
           SNMP_PRIV_PASS=$(echo "$S" | jq -r '.data.data.priv_password // empty')
-          for v in "$U" "$A" "$P"; do [ -n "$v" ] || { echo "ERROR: homelab/data/snmp needs username, auth_password, priv_password"; exit 1; }; done
+
+          for v in "$SNMP_USER" "$SNMP_AUTH_PASS" "$SNMP_PRIV_PASS"; do
+            [ -n "$v" ] || {
+              echo "ERROR: homelab/data/snmp needs username, auth_password, priv_password"
+              exit 1
+            }
+          done
+
+          echo "::add-mask::$SNMP_USER"
           echo "::add-mask::$SNMP_AUTH_PASS"
           echo "::add-mask::$SNMP_PRIV_PASS"
 
