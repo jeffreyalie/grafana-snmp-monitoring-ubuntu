@@ -41,6 +41,9 @@ jobs:
 
     steps:
 
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: install kubectl
         uses: azure/setup-kubectl@v4
 
