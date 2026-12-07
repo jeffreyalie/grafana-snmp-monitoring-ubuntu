@@ -77,6 +77,10 @@ jobs:
             --namespace "$NAMESPACE" \
             --wait || echo "Release not found, skipping."
 
+      - name: Delete auth Secret (if requested)
+        if: ${{ github.event.inputs.delete_secret == 'true' }}
+        run: kubectl delete secret "${existingSecretName}" -n "${NAMESPACE}" --ignore-not-found
+
       - name: Cleanup kubeconfig
         if: always()
         run: rm -f ~/.kube/config
