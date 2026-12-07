@@ -72,7 +72,6 @@ jobs:
 
 
           # Ansible SSH key (existing secret)
-          mkdir -p ~/.ssh/ansible_key
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/ansible" \
             | jq -r '.data.data.ssh_private_key' > ~/.ssh/ansible_key
