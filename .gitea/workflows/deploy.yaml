@@ -145,6 +145,9 @@ jobs:
       - name: Configure Ubuntu hosts with Ansible
         if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
         run: |
+          export SNMP_USER
+          export SNMP_AUTH_PASS
+          export SNMP_PRIV_PASS
           export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/ansible_key"
           cd ansible
           ansible-playbook playbook.yml   # <---- ansible uses ansible and SNMP credentials fetched from above
