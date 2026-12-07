@@ -50,9 +50,7 @@ jobs:
 
       - name: Install jq, ssh client and ansible (if missing)
         run: |
-          if ! command -v jq >/dev/null || ! command -v ansible-playbook >/dev/null || ! command -v ssh >/dev/null; then
-            apt-get update -qq && apt-get install -y -qq jq ansible openssh-client
-          fi
+          apt-get install -y ansible openssh-client
 
       - name: login to OpenBao - fetch kubeconfig - ansible SSH - SNMP credentials - creat namespace existingSecretName secrets
 
