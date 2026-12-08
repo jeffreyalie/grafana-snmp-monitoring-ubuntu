@@ -14,5 +14,5 @@ targets:
   #   address: 10.0.0.102
   #   gpu: false
   - name: dev01-ubuntu
-    address: 10.206.213.211
+    address: 10.206.213.117
     gpu: false
