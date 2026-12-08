@@ -54,7 +54,7 @@ jobs:
       - name: install kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: Install jq, ssh client and ansible (if missing)
+      - name: Install ansible
         if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_client' }}
         run: |
           apt-get update -qq && apt-get install -y ansible openssh-client
