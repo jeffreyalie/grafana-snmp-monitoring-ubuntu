@@ -10,10 +10,16 @@ on:
   #     - '.gitea/workflows/deploy.yaml'
   workflow_dispatch:
     inputs:
-      configure_hosts:
-        description: 'Run the Ansible role first (install/configure snmpd on the Ubuntu hosts)'
-        type: boolean
-        default: true
+      deployment_mode:
+        description: 'Select deployment mode'
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - only_client
+          - only_helm
+
 
 env:
   RELEASE_NAME: grafana-snmp-ubuntu
@@ -22,7 +28,7 @@ env:
   HOSTS_FILE: "hosts.yaml"
   PLAYBOOK_FILE: "playbook.yml"
   existingSecretName: snmp-exporter-auth
-  RUN_ANSIBLE: ${{ inputs.configure_hosts }}
+  DEPLOYMENT_MODE: ${{ inputs.deployment_mode }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -49,7 +55,7 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Install jq, ssh client and ansible (if missing)
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
+        if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_client' }}
         run: |
           apt-get update -qq && apt-get install -y ansible openssh-client
 
@@ -138,7 +144,7 @@ jobs:
           done
 
           # Configure Ubuntu hosts with Ansible <----- SNMP credentials are required so adding it here instead of creating another step
-          if [ "$RUN_ANSIBLE" = "true" ]; then
+          if [[ "$DEPLOYMENT_MODE" == "both" || "$DEPLOYMENT_MODE" == "only_client" ]]; then
             export SNMP_USER="$SNMP_USER"
             export SNMP_AUTH_PASS="$SNMP_AUTH_PASS"
             export SNMP_PRIV_PASS="$SNMP_PRIV_PASS"
@@ -159,6 +165,7 @@ jobs:
   deploy-helm:
     name: deploy helm
     needs: namespace-secrets
+    if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_helm' }}
     runs-on: ubuntu-latest
 
     steps:
