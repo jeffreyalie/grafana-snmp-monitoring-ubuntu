@@ -21,7 +21,7 @@ lint-yaml:
 
 lint-action:
 	@echo "Checking workflow syntax..."
-	actionlint -ignore 'specifying action "http://gitea\.local/.*" in invalid format' .gitea/workflows/*.yaml
+	actionlint .gitea/workflows/*.yml
 
 	@echo "Workflow linting completed!"
 
