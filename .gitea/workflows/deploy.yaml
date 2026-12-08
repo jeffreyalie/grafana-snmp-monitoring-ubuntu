@@ -14,8 +14,9 @@ on:
         description: 'Select deployment mode'
         type: choice
         required: true
-        default: both
+        default: '-- select --'
         options:
+          - '-- select --'
           - both
           - only_client
           - only_helm
@@ -143,7 +144,7 @@ jobs:
             fi
           done
 
-          # Configure Ubuntu hosts with Ansible <----- SNMP credentials are required so adding it here instead of creating another step
+          # Configure Ubuntu hosts with Ansible <----- SNMP credentials are required so adding it here instead of creating another step or job
           if [[ "$DEPLOYMENT_MODE" == "both" || "$DEPLOYMENT_MODE" == "only_client" ]]; then
             export SNMP_USER="$SNMP_USER"
             export SNMP_AUTH_PASS="$SNMP_AUTH_PASS"
