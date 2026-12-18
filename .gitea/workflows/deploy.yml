@@ -10,6 +10,14 @@ on:
   #     - '.gitea/workflows/deploy.yaml'
   workflow_dispatch:
     inputs:
+      release_name:
+        Description: 'Select release names for Servers or Clients'
+        type: choice
+        default: '-- select --'
+        options:
+          - '-- select --'
+          - grafana-snmp-ubuntu
+
       deployment_mode:
         description: 'Select deployment mode'
         type: choice
@@ -23,7 +31,7 @@ on:
 
 
 env:
-  RELEASE_NAME: grafana-snmp-ubuntu
+  RELEASE_NAME: ${{ inputs.release_name }}
   NAMESPACE: grafana-monitoring
   HELM_CHART_PATH: "./helm-chart"
   HOSTS_FILE: "hosts.yaml"
@@ -36,6 +44,7 @@ jobs:
   # Job 0: yaml, helm and action linting
   # ----------------------------------------------------------------
   yaml-linting:
+    if: ${{ inputs.release_name != '-- select --' && inputs.deployment_mode != '-- select --' }}
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart"
