@@ -15,6 +15,7 @@
         name: "{{ item.name }}"
         groups: snmp_targets
         ansible_host: "{{ item.address }}"
+        ansible_user: ansible
         snmp_gpu: "{{ item.gpu | default(false) }}"
         snmp_allowed_source: "{{ scrapeSource }}"
       loop: "{{ targets }}"
