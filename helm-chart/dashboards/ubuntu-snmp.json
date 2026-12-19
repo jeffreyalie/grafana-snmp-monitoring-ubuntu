@@ -127,7 +127,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 + count by (host) (ALERTS{alertstate=\"firing\", severity=\"critical\", alertname=~\"Ubuntu.*\", host=~\"$host\"})\nor\n100 + 0 * max by (host) (up{job=\"grafana-snmp-ubuntu\", host=~\"$host\"})",
+          "expr": "100 + count by (host) (ALERTS{alertstate=\"firing\", severity=\"critical\", alertname=~\"Ubuntu.*\", host=~\"$host\"})\nor\n100 + 0 * max by (host) (up{job=\"{{ .Release.Name }}\", host=~\"$host\"})",
           "legendFormat": "{{host}}",
           "instant": true,
           "range": false
