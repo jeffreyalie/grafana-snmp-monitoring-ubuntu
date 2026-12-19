@@ -35,7 +35,7 @@ env:
   NAMESPACE: grafana-monitoring
   HELM_CHART_PATH: "./helm-chart"
   HOSTS_FILE: "hosts.yaml"
-  PLAYBOOK_FILE: "playbook.yml"
+  PLAYBOOK_FILE: "playbooks/playbook.yml"
   existingSecretName: snmp-exporter-auth
   DEPLOYMENT_MODE: ${{ inputs.deployment_mode }}
 
@@ -44,16 +44,24 @@ jobs:
   # Job 0: yaml, helm and action linting
   # ----------------------------------------------------------------
   yaml-linting:
-    if: ${{ inputs.release_name != '-- select --' && inputs.deployment_mode != '-- select --' }}
+    if: ${{ inputs.release_name != '-- select --' || inputs.deployment_mode != '-- select --' }}
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart"
+
+  ansible-linting:
+    if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_client' }}
+    needs: yaml-linting
+    uses: admin/reusable-linting/.gitea/workflows/ansible_lint.yaml@main
+    with:
+      WORKING_DIR: "ansible"
+      ANSIBLE_FILE: "playbooks/playbook.yml"
 
   # ----------------------------------------------------------------
   # Job 1: Create name space secrets used within microk8s
   # ----------------------------------------------------------------
   namespace-secrets:
-    needs: yaml-linting
+    needs: ansible-linting
     runs-on: ubuntu-latest
 
     steps:
@@ -106,11 +114,11 @@ jobs:
 
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/ansible" \
-            | jq -er '.data.data.ssh_private_key' > ~/.ssh/ansible_key
+            | jq -er '.data.data.ssh_private_key' > ~/.ssh/id_ed25519
 
-          chmod 600 ~/.ssh/ansible_key
+          chmod 600 ~/.ssh/id_ed25519
 
-          [ -s ~/.ssh/ansible_key ] || {
+          [ -s ~/.ssh/id_ed25519 ] || {
             echo "ERROR: empty ssh_private_key"
             exit 1
           }
@@ -158,10 +166,10 @@ jobs:
             export SNMP_USER="$SNMP_USER"
             export SNMP_AUTH_PASS="$SNMP_AUTH_PASS"
             export SNMP_PRIV_PASS="$SNMP_PRIV_PASS"
-            export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/ansible_key"
+            export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/id_ed25519"
 
             cd ansible
-            ansible-playbook playbook.yml
+            ansible-playbook "$PLAYBOOK_FILE"
           else
             echo "Skipping Ansible configuration"
           fi
@@ -170,7 +178,7 @@ jobs:
         if: always()
         run: |
           rm -f ~/.kube/config
-          rm -f ~/.ssh/ansible_key
+          rm -f ~/.ssh/id_ed25519
 
   deploy-helm:
     name: deploy helm
