@@ -237,6 +237,7 @@ jobs:
         run: |
           helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
             --namespace "$NAMESPACE" \
+            --create-namespace \
             -f "$HOSTS_FILE" \
             --wait --timeout 3m
 
