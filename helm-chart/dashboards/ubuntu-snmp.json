@@ -23,7 +23,7 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "query": "label_values(up{job=\"grafana-snmp-ubuntu\"}, host)",
+        "query": "label_values(up{job=\"{{ .Release.Name }}\"}, host)",
         "refresh": 2,
         "includeAll": true,
         "multi": true,

@@ -5,7 +5,7 @@
 .PHONY: lint-yaml lint-action lint-helm help
 .DEFAULT_GOAL := help
 
-HELM_CHART_PATH := ./helm-chart/kubernetes-app-nginx
+HELM_CHART_PATH := ./helm-chart
 
 help:
 	@echo "Available targets:"
