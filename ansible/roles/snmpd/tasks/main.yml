@@ -46,6 +46,7 @@
 
 - name: Allow SNMP from the scrape source (only if ufw is active)
   ansible.builtin.shell: |
+    set -o pipefail
     if ufw status | grep -q "Status: active"; then
       ufw allow from {{ snmp_allowed_source }} to any port 161 proto udp
     fi
