@@ -57,9 +57,9 @@ jobs:
       WORKING_DIR: "ansible"
       ANSIBLE_FILE: "playbooks/playbook.yml"
 
-  # ----------------------------------------------------------------
-  # Job 1: Create name space secrets used within microk8s
-  # ----------------------------------------------------------------
+  # -----------------------------------------------------------------------------
+  # Job 1: Create name space secrets used within microk8s and install snmp roles
+  # ------------------------------------------------------------------------------
   namespace-secrets:
     needs: ansible-linting
     runs-on: ubuntu-latest
@@ -192,7 +192,7 @@ jobs:
           inputs.deployment_mode == 'only_helm' ||
           (
             inputs.deployment_mode == 'both' &&
-            needs.install-node-exporter.result == 'success'
+            needs.namespace-secrets.result == 'success'
           )
         )
       }}
