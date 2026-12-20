@@ -182,7 +182,9 @@ jobs:
 
   deploy-helm:
     name: deploy helm
-    needs: namespace-secrets
+    needs:
+      - namespace-secrets
+      - yaml-linting
 
     if: >-
       ${{
