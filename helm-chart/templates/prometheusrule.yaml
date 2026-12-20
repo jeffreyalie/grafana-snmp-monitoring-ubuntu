@@ -17,8 +17,12 @@ spec:
             severity: critical
           annotations:
             summary: {{ "SNMP target {{ $labels.host }} ({{ $labels.instance }}) is unreachable" | quote }}
+
         {{- range .Values.alerts.rules }}
-        {{- $expr := .expr | replace "__MOUNT_REGEX__" $.Values.storage.mountRegex }}
+        {{- $expr := .expr
+          | replace "__MOUNT_REGEX__" $.Values.storage.mountRegex
+          | replace "__JOB_FILTER__" (printf "job=%q" $.Release.Name) }}
+
         - alert: {{ .name }}Warning
           expr: |
             ({{ $expr }}) > {{ .warning }}
@@ -27,6 +31,7 @@ spec:
             severity: warning
           annotations:
             summary: {{ .summary | quote }}
+
         - alert: {{ .name }}Critical
           expr: |
             ({{ $expr }}) > {{ .critical }}

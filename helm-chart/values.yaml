@@ -38,43 +38,49 @@ alerts:
   # Each rule generates <name>Warning and <name>Critical.
   rules:
     - name: UbuntuCpuUsed
-      expr: '100 - ssCpuIdle'
+      expr: '100 - ssCpuIdle{__JOB_FILTER__}'
       warning: 80
       critical: 90
       duration: 5m
       summary: "CPU used on {{ $labels.host }} is high"
+
     - name: UbuntuRamUsed
-      expr: '100 * (1 - (memAvailReal + memBuffer + memCached) / memTotalReal)'
+      expr: '100 * (1 - (memAvailReal{__JOB_FILTER__} + memBuffer{__JOB_FILTER__} + memCached{__JOB_FILTER__}) / memTotalReal{__JOB_FILTER__})'
       warning: 80
       critical: 90
       duration: 5m
       summary: "RAM used on {{ $labels.host }} is high"
+
     - name: UbuntuSwapUsed
-      expr: '100 * (1 - memAvailSwap / memTotalSwap) and memTotalSwap > 0'
+      expr: '100 * (1 - memAvailSwap{__JOB_FILTER__} / memTotalSwap{__JOB_FILTER__}) and memTotalSwap{__JOB_FILTER__} > 0'
       warning: 80
       critical: 90
       duration: 10m
       summary: "Swap used on {{ $labels.host }} is high"
+
     - name: UbuntuStorageUsed
-      expr: '100 * hrStorageUsed{hrStorageDescr=~"__MOUNT_REGEX__"} / hrStorageSize{hrStorageDescr=~"__MOUNT_REGEX__"}'
+      expr: '100 * hrStorageUsed{hrStorageDescr=~"__MOUNT_REGEX__", __JOB_FILTER__} / hrStorageSize{hrStorageDescr=~"__MOUNT_REGEX__", __JOB_FILTER__}'
       warning: 80
       critical: 90
       duration: 10m
       summary: "Filesystem {{ $labels.hrStorageDescr }} on {{ $labels.host }} is filling up"
+
     - name: UbuntuGpuUtil
-      expr: 'nsExtendOutput1Line{nsExtendToken="gpu-util"}'
+      expr: 'nsExtendOutput1Line{nsExtendToken="gpu-util", __JOB_FILTER__}'
       warning: 80
       critical: 90
       duration: 5m
       summary: "GPU utilisation on {{ $labels.host }} is high"
+
     - name: UbuntuGpuMemory
-      expr: 'nsExtendOutput1Line{nsExtendToken="gpu-mem-pct"}'
+      expr: 'nsExtendOutput1Line{nsExtendToken="gpu-mem-pct", __JOB_FILTER__}'
       warning: 80
       critical: 90
       duration: 5m
       summary: "GPU memory on {{ $labels.host }} is high"
+
     - name: UbuntuGpuTemp
-      expr: 'nsExtendOutput1Line{nsExtendToken="gpu-temp"}'
+      expr: 'nsExtendOutput1Line{nsExtendToken="gpu-temp", __JOB_FILTER__}'
       warning: 75
       critical: 85
       duration: 5m
