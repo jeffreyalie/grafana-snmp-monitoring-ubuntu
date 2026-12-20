@@ -183,7 +183,20 @@ jobs:
   deploy-helm:
     name: deploy helm
     needs: namespace-secrets
-    if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_helm' }}
+
+    if: >-
+      ${{
+        always() &&
+        needs.yaml-linting.result == 'success' &&
+        (
+          inputs.deployment_mode == 'only_helm' ||
+          (
+            inputs.deployment_mode == 'both' &&
+            needs.install-node-exporter.result == 'success'
+          )
+        )
+      }}
+
     runs-on: ubuntu-latest
 
     steps:
