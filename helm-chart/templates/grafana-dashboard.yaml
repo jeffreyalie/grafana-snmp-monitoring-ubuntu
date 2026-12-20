@@ -8,5 +8,5 @@ metadata:
     grafana_dashboard: "1"
 data:
   ubuntu-snmp.json: |-
-{{ tpl .Files.Get "dashboards/ubuntu-snmp.json" | indent 4 }}
+{{ tpl (.Files.Get "dashboards/ubuntu-snmp.json") . | indent 4 }}
 {{- end }}
