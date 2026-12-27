@@ -31,6 +31,17 @@ helm-chart/                # chart (values.yaml holds thresholds, storage mount 
     └── destroy.yaml
 ```
 
+## Integration with Terraform/Ansible Infrastructure
+
+This project is part of a larger infrastructure-as-code solution that provisions Ubuntu VMs using Terraform and configures them via Ansible. The deployment flow follows this pattern:
+
+1. **Terraform** provisions Ubuntu VMs on LXD with cloud-init for automated setup
+2. **Ansible** configures the VMs by installing snmpd with SNMPv3 credentials and firewall rules
+3. **Gitea Actions** orchestrates the full deployment workflow including:
+   - Fetching secrets from OpenBao
+   - Running Ansible to configure hosts
+   - Deploying the Helm chart to Kubernetes
+
 ## One-time setup
 
 **1. OpenBao: SNMP credentials** (alphanumeric only, at least 8 characters; avoid `"` and `$`):
@@ -130,9 +141,9 @@ curl 'localhost:9116/snmp?target=10.0.0.101&module=ubuntu&auth=ubuntu_v3' | grep
 | Workflow: `ssh_private_key is empty or not a key` | fix `homelab/data/ansible` (value must be the private key text) |
 
 ---
-## Ubuntu end SNP manual steps
+## Ubuntu end SNMP manual steps
 These steps are already in GHA deploy workflow
-Here is the Ubuntu side, since it doesn’t depend on how the chart ends up. The data path is Prometheus → snmp_exporter (a pod in the chart) → snmpd on each Ubuntu host. Grafana only talks to Prometheus.
+Here is the Ubuntu side, since it doesn't depend on how the chart ends up. The data path is Prometheus → snmp_exporter (a pod in the chart) → snmpd on each Ubuntu host. Grafana only talks to Prometheus.
 
 1. Install the agent
 
@@ -148,7 +159,7 @@ echo 'createUser prom SHA "CHANGE_AUTH_PASS" AES "CHANGE_PRIV_PASS"' | sudo tee 
 ```
 Use passphrases of at least 8 characters. On start, snmpd replaces this line with a hashed version.
 
-3. Edit ```/etc/snmp/snmpd.conf```. Ubuntu’s default listens on localhost only and ships with community strings, so remove the ```rocommunity``` lines and set:
+3. Edit ```/etc/snmp/snmpd.conf```. Ubuntu's default listens on localhost only and ships with community strings, so remove the ```rocommunity``` lines and set:
 
 ```conf
 agentaddress udp:161
@@ -167,7 +178,7 @@ extend gpu-temp /usr/bin/nvidia-smi --query-gpu=temperature.gpu --format=csv,noh
 
 The values appear under ```NET-SNMP-EXTEND-MIB``` and ```snmp_exporter``` converts them to numbers with a regex. This works, but a plain ```node_exporter``` with a GPU exporter would be simpler if you ever want to drop SNMP for GPUs.
 
-5. Start it and open the firewall to the MicroK8s node only. Pod traffic leaves with the node’s IP:
+5. Start it and open the firewall to the MicroK8s node only. Pod traffic leaves with the node's IP:
 
 ```bash
 sudo systemctl enable --now snmpd
@@ -180,4 +191,4 @@ snmpwalk -v3 -l authPriv -u prom -a SHA -A 'CHANGE_AUTH_PASS' -x AES -X 'CHANGE_
 snmpwalk -v3 -l authPriv -u prom -a SHA -A 'CHANGE_AUTH_PASS' -x AES -X 'CHANGE_PRIV_PASS' <ubuntu-ip> 1.3.6.1.4.1.8072.1.3.2   # GPU extends
 ```
 
-Using your Ansible secrets: I’d turn steps 1 to 5 into a small Ansible role. The deploy workflow would pull ```homelab/data/ansible``` from OpenBao, run the role against the hosts, and store the SNMP credentials at a new path, ```homelab/data/snmp```. Remember that ```bao policy write``` overwrites, so the ```gitea-runner``` policy needs all existing paths plus the new one.
+Using your Ansible secrets: I'd turn steps 1 to 5 into a small Ansible role. The deploy workflow would pull ```homelab/data/ansible``` from OpenBao, run the role against the hosts, and store the SNMP credentials at a new path, ```homelab/data/snmp```. Remember that ```bao policy write``` overwrites, so the ```gitea-runner``` policy needs all existing paths plus the new one.
