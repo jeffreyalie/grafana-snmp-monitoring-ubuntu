@@ -16,6 +16,8 @@ Ubuntu host (snmpd, SNMPv3)  <--udp/161--  snmp_exporter pod  <--/snmp?target=--
 What the chart contains: `snmp_exporter` Deployment/Service/ConfigMap, a `ScrapeConfig`, a `PrometheusRule`,
 and the dashboard ConfigMap (`grafana_dashboard: "1"`). It does **not** deploy Prometheus, Alertmanager or Grafana.
 
+![snmp-exporter](images/exporter.png)
+
 ## Layout
 
 ```
